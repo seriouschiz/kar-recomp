@@ -1,9 +1,7 @@
-"""The game versions this port knows, keyed by the build id of exefs/main.
+"""The Kirby Air Riders builds this port knows, keyed by the build id of exefs/main.
 
-Why: each update of Mario Kart World is a different executable (other addresses, another sdk build, 1.8.0 adds
-subsdk1, the nnEcli module), so everything tied to one build (the patch sites, the RomFS size the setup checks, the
-number the runtime switches its fixed addresses on) is chosen here, from the dump itself, in one place. The runtime
-keeps the matching rows for its own fixed addresses in runtime/core/boot/version.c, keyed by `number`.
+Each game update can change module layouts, patch sites, RomFS contents, and the runtime version row. Select those
+values from the local dump here; runtime/core/boot/version.c keeps the matching host-address row keyed by `number`.
 
 Usage: from versions import detect; v = detect(exefs)  ->  Version, or ValueError for a build not listed.
        uv run recomp/versions.py [EXEFS]   prints the version of a dump.
@@ -22,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @dataclass(frozen=True)
 class Version:
     name: str  # as the game shows it: 1.0.0
-    number: int  # RtGame.version (runtime/core/boot/gamelib.h): 100, 180
+    number: int  # RtGame.version (runtime/core/boot/gamelib.h): 133
     main_build_id: str  # first 8 bytes of the NSO build id of exefs/main, hex
     romfs_files: int  # files of its RomFS, counted on a dump
     patches: Path  # recomp/patches-*.txt for this executable
@@ -53,12 +51,11 @@ def detect_id(got: str) -> Version:
         if v.main_build_id == got:
             return v
     names = ", ".join(v.name for v in VERSIONS)
-    raise ValueError(f"exefs/main is not a known version of Mario Kart World ({names}; build id {got})")
+    raise ValueError(f"exefs/main is not a known version of Kirby Air Riders ({names}; build id {got})")
 
 
-# The RomFS names its game data version in one file: System/Resource/ResourceSizeTable.Product.<number>.*.rsizetable.zs
-# (100 in 1.0.0's, 180 in 1.8.0's). An executable opens its own number's files: 1.0.0's main with 1.8.0's RomFS (#315)
-# passed the file count and crashed reading a Gyml parameter (main+0x78ab50) while warming up.
+# Some RomFS layouts carry a product-version marker in ResourceSizeTable paths. When present, compare it with the
+# executable profile; layouts without that marker are checked by their expected file count instead.
 ROMFS_PRODUCT = "System/Resource/ResourceSizeTable.Product."
 
 
@@ -116,4 +113,4 @@ if __name__ == "__main__":
     elif args.number:
         print(v.number)
     else:
-        print(f"Mario Kart World {v.name} (version {v.number}), modules {', '.join(modules(args.exefs))}, patches {v.patches.name}")
+        print(f"Kirby Air Riders {v.name} (runtime version {v.number}), modules {', '.join(modules(args.exefs))}, patches {v.patches.name}")
